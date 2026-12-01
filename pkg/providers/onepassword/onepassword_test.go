@@ -224,7 +224,7 @@ func TestResolverKeepingAliveKeepsOwnerReachable(t *testing.T) {
 		return "sdk value", nil
 	})
 
-	for i := 0; i < 5; i++ {
+	for range 5 {
 		runtime.GC()
 		select {
 		case <-collected:
