@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"runtime"
 	"time"
 
 	"github.com/1password/onepassword-sdk-go"
@@ -49,7 +50,20 @@ func defaultSDKClientFactory(ctx context.Context, token string) (secretResolver,
 		return nil, err
 	}
 
-	return client.Secrets().Resolve, nil
+	return resolverKeepingAlive(client, client.Secrets().Resolve), nil
+}
+
+// resolverKeepingAlive returns a resolver that calls resolve and keeps owner
+// reachable for as long as the resolver is. The 1Password SDK releases a
+// client's ID in its core from a finalizer on *onepassword.Client, and the
+// Resolve method value does not reference that client, so without this the
+// client could be collected between lookups and later ones would fail with
+// "invalid client id".
+func resolverKeepingAlive(owner any, resolve secretResolver) secretResolver {
+	return func(ctx context.Context, reference string) (string, error) {
+		defer runtime.KeepAlive(owner)
+		return resolve(ctx, reference)
+	}
 }
 
 func defaultCommandExecutor(ctx context.Context, name string, args []string) ([]byte, []byte, error) {

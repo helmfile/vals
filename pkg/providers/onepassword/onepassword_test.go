@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os/exec"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -208,5 +209,35 @@ func TestGetStringCLITimeout(t *testing.T) {
 	_, err := p.GetString("vault/item/password")
 	if err == nil || !strings.Contains(err.Error(), "timed out") {
 		t.Fatalf("GetString() error = %v, want timeout error", err)
+	}
+}
+
+func TestResolverKeepingAliveKeepsOwnerReachable(t *testing.T) {
+	collected := make(chan struct{})
+	newOwner := func() any {
+		owner := new([64]byte)
+		runtime.SetFinalizer(owner, func(*[64]byte) { close(collected) })
+		return owner
+	}
+
+	resolver := resolverKeepingAlive(newOwner(), func(context.Context, string) (string, error) {
+		return "sdk value", nil
+	})
+
+	for range 5 {
+		runtime.GC()
+		select {
+		case <-collected:
+			t.Fatal("owner was collected while the resolver was still in use")
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
+
+	got, err := resolver(context.Background(), "op://vault/item/password")
+	if err != nil {
+		t.Fatalf("resolver() error = %v", err)
+	}
+	if got != "sdk value" {
+		t.Fatalf("resolver() = %q, want %q", got, "sdk value")
 	}
 }
