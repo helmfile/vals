@@ -12,7 +12,7 @@ import (
 	"github.com/yandex-cloud/go-sdk/v2/credentials"
 	"github.com/yandex-cloud/go-sdk/v2/pkg/iamkey"
 	"github.com/yandex-cloud/go-sdk/v2/pkg/options"
-	"google.golang.org/protobuf/reflect/protoreflect"
+	lockboxsdk "github.com/yandex-cloud/go-sdk/services/lockbox/v1"
 
 	"github.com/helmfile/vals/pkg/api"
 	"github.com/helmfile/vals/pkg/log"
@@ -22,10 +22,6 @@ const (
 	TOKEN_ENV    = "YC_TOKEN"
 	ENDPOINT_ENV = "YC_LOCKBOX_ENDPOINT"
 )
-
-// payloadServiceGet identifies the Lockbox PayloadService.Get RPC used by the
-// SDK to resolve the endpoint and connection for the generated gRPC client.
-var payloadServiceGet = protoreflect.FullName("yandex.cloud.lockbox.v1.PayloadService.Get")
 
 // Format: ref+yclockbox://SECRET_ID[?version_id=VERSION_ID][#KEY]
 type provider struct {
@@ -119,13 +115,7 @@ func (p *provider) GetStringMap(key string) (map[string]any, error) {
 		return nil, fmt.Errorf("yclockbox: provider is nil")
 	}
 
-	conn, err := p.sdk.GetConnection(context.Background(), payloadServiceGet)
-	if err != nil {
-		p.logger.Debugf("yclockbox: %s", err)
-		return nil, err
-	}
-
-	secret, err := lockbox.NewPayloadServiceClient(conn).Get(
+	secret, err := lockboxsdk.NewPayloadClient(p.sdk).Get(
 		context.Background(),
 		&lockbox.GetPayloadRequest{
 			SecretId:  key,
