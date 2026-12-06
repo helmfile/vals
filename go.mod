@@ -44,11 +44,13 @@ require (
 	github.com/scaleway/scaleway-sdk-go v1.41.0
 	github.com/stretchr/testify v1.12.1
 	github.com/tidwall/gjson v1.20.7
-	github.com/yandex-cloud/go-genproto v0.146.0
-	github.com/yandex-cloud/go-sdk/v2 v2.193.0
+	github.com/yandex-cloud/go-genproto v0.147.0
+	github.com/yandex-cloud/go-sdk/services/lockbox v0.0.115
+	github.com/yandex-cloud/go-sdk/v2 v2.194.0
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/sync v0.25.0
 	google.golang.org/api v0.317.0
+	google.golang.org/grpc v1.85.0
 	google.golang.org/protobuf v1.36.12
 	gopkg.in/yaml.v2 v2.4.0
 	gopkg.in/yaml.v3 v3.0.1
@@ -270,7 +272,6 @@ require (
 	google.golang.org/genproto v0.0.0-20261012220534-4341edf3f941 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20261118221215-c8830f628b3f // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261118221215-c8830f628b3f // indirect
-	google.golang.org/grpc v1.85.0 // indirect
 	gopkg.in/evanphx/json-patch.v4 v4.13.0 // indirect
 	gopkg.in/gookit/color.v1 v1.1.6 // indirect
 	gopkg.in/inf.v0 v0.9.1 // indirect
