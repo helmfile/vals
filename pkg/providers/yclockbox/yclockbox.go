@@ -25,9 +25,9 @@ const (
 
 // Format: ref+yclockbox://SECRET_ID[?version_id=VERSION_ID][#KEY]
 type provider struct {
-	logger    *log.Logger
-	sdk       *ycsdk.SDK
-	versionId string
+	logger        *log.Logger
+	payloadClient lockboxsdk.PayloadClient
+	versionId     string
 }
 
 func New(l *log.Logger, cfg api.StaticConfig) *provider {
@@ -56,8 +56,8 @@ func New(l *log.Logger, cfg api.StaticConfig) *provider {
 	}
 
 	p := &provider{
-		logger: l,
-		sdk:    sdk,
+		logger:        l,
+		payloadClient: lockboxsdk.NewPayloadClient(sdk),
 	}
 
 	if v := cfg.String("version_id"); cfg.Exists("version_id") {
@@ -115,7 +115,7 @@ func (p *provider) GetStringMap(key string) (map[string]any, error) {
 		return nil, fmt.Errorf("yclockbox: provider is nil")
 	}
 
-	secret, err := lockboxsdk.NewPayloadClient(p.sdk).Get(
+	secret, err := p.payloadClient.Get(
 		context.Background(),
 		&lockbox.GetPayloadRequest{
 			SecretId:  key,
