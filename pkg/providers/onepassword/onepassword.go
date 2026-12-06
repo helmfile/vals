@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -31,20 +32,42 @@ type overview struct {
 	Title string
 }
 
+// field is an item's field or file, with the ID and title of its section, if
+// any. Only plain fields keep their value.
+type field struct {
+	ID           string
+	Title        string
+	SectionID    string
+	SectionTitle string
+	Value        string
+	Plain        bool
+}
+
+// plainFieldTypes are the field types whose value Resolve returns as stored.
+// Others, such as dates or one-time passwords, are left to the SDK.
+var plainFieldTypes = []onepassword.ItemFieldType{
+	onepassword.ItemFieldTypeText,
+	onepassword.ItemFieldTypeConcealed,
+	onepassword.ItemFieldTypeURL,
+	onepassword.ItemFieldTypeMenu,
+}
+
 // sdkClient is the part of the 1Password SDK the provider uses.
 type sdkClient struct {
 	resolve    secretResolver
 	listVaults func(ctx context.Context) ([]overview, error)
 	listItems  func(ctx context.Context, vaultID string) ([]overview, error)
+	getItem    func(ctx context.Context, vaultID, itemID string) ([]field, error)
 }
 type commandExecutor func(ctx context.Context, name string, args []string) (stdout, stderr []byte, err error)
 
 type provider struct {
 	sdkClientFactory sdkClientFactory
 	executor         commandExecutor
-	// mu guards sdk, items and vaults: vals shares a provider between callers.
+	// mu guards sdk, items, fields and vaults: vals shares a provider between callers.
 	sdk        *sdkClient
 	items      map[string][]overview // by vault ID
+	fields     map[string][]field    // by "<vault ID>/<item ID>", nil if the fetch failed
 	vaults     []overview
 	cliTimeout time.Duration
 	mu         sync.Mutex
@@ -57,6 +80,7 @@ func New(_ api.StaticConfig) *provider {
 		executor:         defaultCommandExecutor,
 		cliTimeout:       defaultCLITimeout,
 		items:            map[string][]overview{},
+		fields:           map[string][]field{},
 	}
 }
 
@@ -93,6 +117,33 @@ func defaultSDKClientFactory(ctx context.Context, token string) (sdkClient, erro
 				list = append(list, overview{ID: i.ID, Title: i.Title})
 			}
 			return list, nil
+		},
+		getItem: func(ctx context.Context, vaultID, itemID string) ([]field, error) {
+			item, err := client.Items().Get(ctx, vaultID, itemID)
+			if err != nil {
+				return nil, err
+			}
+			sections := make(map[string]string, len(item.Sections))
+			for _, s := range item.Sections {
+				sections[s.ID] = s.Title
+			}
+			fields := make([]field, 0, len(item.Fields)+len(item.Files))
+			for _, f := range item.Fields {
+				ff := field{ID: f.ID, Title: f.Title}
+				if f.SectionID != nil {
+					ff.SectionID, ff.SectionTitle = *f.SectionID, sections[*f.SectionID]
+				}
+				if slices.Contains(plainFieldTypes, f.FieldType) {
+					ff.Value, ff.Plain = f.Value, true
+				}
+				fields = append(fields, ff)
+			}
+			// Files are never served from here, but a reference to a name both a
+			// field and a file carry is ambiguous.
+			for _, f := range item.Files {
+				fields = append(fields, field{ID: f.FieldID, Title: f.Attributes.Name, SectionID: f.SectionID, SectionTitle: sections[f.SectionID]})
+			}
+			return fields, nil
 		},
 	}, nil
 }
@@ -134,6 +185,12 @@ func (p *provider) GetString(key string) (string, error) {
 		if err != nil {
 			return "", err
 		}
+		// Items are fetched by ID, so only once names became IDs.
+		if idReference != reference {
+			if value, ok := p.cachedField(ctx, idReference); ok {
+				return value, nil
+			}
+		}
 
 		item, err := resolve(ctx, idReference)
 		if err != nil {
@@ -158,6 +215,42 @@ func (p *provider) sdkReference(ctx context.Context, token, key string) (secretR
 		p.sdk = &client
 	}
 	return p.sdk.resolve, "op://" + p.withIDs(ctx, key), nil
+}
+
+// cachedField returns the value of the field reference points to, from its
+// item fetched once per provider, so that each item costs one request rather
+// than one per reference. It reports false, and the SDK resolves the
+// reference, unless exactly one plain field matches.
+func (p *provider) cachedField(ctx context.Context, reference string) (string, bool) {
+	parts := strings.Split(strings.TrimPrefix(reference, "op://"), "/")
+	if len(parts) < 3 || len(parts) > 4 || slices.Contains(parts, "") || strings.Contains(reference, "?") {
+		return "", false
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	item := parts[0] + "/" + parts[1]
+	fields, fetched := p.fields[item]
+	if !fetched {
+		fields, _ = p.sdk.getItem(ctx, parts[0], parts[1])
+		p.fields[item] = fields
+	}
+	section, name := "", parts[len(parts)-1]
+	if len(parts) == 4 {
+		section = parts[2]
+	}
+	value, plain, n := "", false, 0
+	for _, f := range fields {
+		if matches(f.ID, f.Title, name) && (section == "" || matches(f.SectionID, f.SectionTitle, section)) {
+			value, plain, n = f.Value, f.Plain, n+1
+		}
+	}
+	return value, n == 1 && plain
+}
+
+// matches reports whether name is the ID, or the title regardless of case, as
+// the SDK matches them.
+func matches(id, title, name string) bool {
+	return id == name || strings.EqualFold(title, name)
 }
 
 // withIDs swaps the vault and item names in key for their IDs. Given IDs, the

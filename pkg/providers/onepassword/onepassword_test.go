@@ -258,8 +258,10 @@ func resolverOnly(resolve secretResolver) sdkClient {
 type fakeSDK struct {
 	items      map[string][]overview // by vault ID
 	values     map[string]string     // by full reference
+	fields     map[string][]field    // by "<vault ID>/<item ID>"
 	resolved   []string
 	vaults     []overview
+	itemGets   int
 	itemLists  int
 	vaultLists int
 	mu         sync.Mutex
@@ -288,7 +290,51 @@ func (f *fakeSDK) factory(context.Context, string) (sdkClient, error) {
 			f.itemLists++
 			return f.items[vaultID], nil
 		},
+		getItem: func(_ context.Context, vaultID, itemID string) ([]field, error) {
+			f.mu.Lock()
+			defer f.mu.Unlock()
+			f.itemGets++
+			if fields, ok := f.fields[vaultID+"/"+itemID]; ok {
+				return fields, nil
+			}
+			return nil, errors.New("item not found")
+		},
 	}, nil
+}
+
+func TestGetStringFetchesEachItemOnce(t *testing.T) {
+	t.Setenv("OP_SERVICE_ACCOUNT_TOKEN", "test-service-account-token")
+
+	sdk := &fakeSDK{
+		vaults: []overview{{ID: "v1", Title: "vault"}},
+		items:  map[string][]overview{"v1": {{ID: "i1", Title: "item"}, {ID: "i2", Title: "other"}}},
+		fields: map[string][]field{
+			"v1/i1": {
+				{ID: "f1", Title: "username", Value: "user", Plain: true},
+				{ID: "f2", Title: "password", Value: "pass", SectionID: "s1", SectionTitle: "db", Plain: true},
+			},
+			"v1/i2": {{ID: "f3", Title: "url", Value: "https://example.com", Plain: true}},
+		},
+	}
+	p := New(config.MapConfig{})
+	p.sdkClientFactory = sdk.factory
+
+	for key, want := range map[string]string{
+		"vault/item/username":    "user",
+		"vault/item/f1":          "user",
+		"vault/item/DB/password": "pass",
+		"vault/item/s1/password": "pass",
+		"vault/item/password":    "pass",
+		"vault/other/url":        "https://example.com",
+	} {
+		got, err := p.GetString(key)
+		if err != nil || got != want {
+			t.Fatalf("GetString(%q) = %q, %v; want %q", key, got, err, want)
+		}
+	}
+	if sdk.itemGets != 2 || len(sdk.resolved) != 0 {
+		t.Fatalf("fetched items %d times and resolved %q, want 2 fetches and no Resolve", sdk.itemGets, sdk.resolved)
+	}
 }
 
 // The SDK matches vault and item titles regardless of case, so the provider
@@ -321,8 +367,8 @@ func TestGetStringResolvesNamesToIDsListingEachVaultOnce(t *testing.T) {
 			t.Fatalf("GetString(%q) = %q, want %q", key, got, want)
 		}
 	}
-	if sdk.vaultLists != 1 || sdk.itemLists != 1 {
-		t.Fatalf("listed vaults %d times and items %d times, want once each", sdk.vaultLists, sdk.itemLists)
+	if sdk.vaultLists != 1 || sdk.itemLists != 1 || sdk.itemGets != 2 {
+		t.Fatalf("listed vaults %d times and items %d times and fetched items %d times, want once, once and twice (failed fetches are not retried)", sdk.vaultLists, sdk.itemLists, sdk.itemGets)
 	}
 }
 
@@ -347,6 +393,32 @@ func TestGetStringLeavesAmbiguousNamesToTheSDK(t *testing.T) {
 	}
 }
 
+func TestGetStringLeavesOtherFieldsToTheSDK(t *testing.T) {
+	t.Setenv("OP_SERVICE_ACCOUNT_TOKEN", "test-service-account-token")
+
+	sdk := &fakeSDK{
+		vaults: []overview{{ID: "v1", Title: "vault"}},
+		items:  map[string][]overview{"v1": {{ID: "i1", Title: "item"}}},
+		fields: map[string][]field{"v1/i1": {
+			{ID: "f1", Title: "token", Value: "a", SectionTitle: "one", Plain: true},
+			{ID: "f2", Title: "token", Value: "b", SectionTitle: "two", Plain: true},
+			{ID: "f3", Title: "expires"}, // a date: not plain
+			{ID: "f4", Title: "", Value: "untitled", Plain: true},
+		}},
+	}
+	p := New(config.MapConfig{})
+	p.sdkClientFactory = sdk.factory
+
+	var want []string
+	for _, rest := range []string{"token", "expires", "missing", "", "three/token"} {
+		_, _ = p.GetString("vault/item/" + rest)
+		want = append(want, "op://v1/i1/"+rest)
+	}
+	if !reflect.DeepEqual(sdk.resolved, want) || sdk.itemGets != 1 {
+		t.Fatalf("SDK resolved %q after %d item fetches, want %q after one", sdk.resolved, sdk.itemGets, want)
+	}
+}
+
 // vals shares one provider between callers, and some evaluate concurrently.
 func TestGetStringIsSafeForConcurrentCallers(t *testing.T) {
 	t.Setenv("OP_SERVICE_ACCOUNT_TOKEN", "test-service-account-token")
@@ -354,7 +426,7 @@ func TestGetStringIsSafeForConcurrentCallers(t *testing.T) {
 	sdk := &fakeSDK{
 		vaults: []overview{{ID: "v1", Title: "vault"}},
 		items:  map[string][]overview{"v1": {{ID: "i1", Title: "item"}}},
-		values: map[string]string{"op://v1/i1/password": "sdk value"},
+		fields: map[string][]field{"v1/i1": {{ID: "f1", Title: "password", Value: "sdk value", Plain: true}}},
 	}
 	p := New(config.MapConfig{})
 	p.sdkClientFactory = sdk.factory
