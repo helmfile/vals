@@ -21,7 +21,7 @@ require (
 	github.com/antchfx/jsonquery v1.3.8
 	github.com/antchfx/xpath v1.3.9
 	github.com/aws/aws-sdk-go v1.55.8
-	github.com/aws/aws-sdk-go-v2 v1.48.2
+	github.com/aws/aws-sdk-go-v2 v1.49.0
 	github.com/aws/aws-sdk-go-v2/config v1.33.18
 	github.com/aws/aws-sdk-go-v2/credentials v1.21.5
 	github.com/aws/aws-sdk-go-v2/service/kms v1.62.6
