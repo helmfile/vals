@@ -100,6 +100,13 @@ func TestExpandRegexpMatchInString(t *testing.T) {
 			expected: "secretref+vault://srv/foo/bar",
 		},
 		{
+			name:     "expand ref after excluded secretref",
+			regex:    DefaultRefRegexp,
+			only:     []string{"ref"},
+			input:    "secretref+vault://srv/secret+, ref+vault://srv/public",
+			expected: "secretref+vault://srv/secret+, vault-srv-/public",
+		},
+		{
 			name:     "secretref",
 			regex:    DefaultRefRegexp,
 			only:     []string{"ref", "secretref"},
