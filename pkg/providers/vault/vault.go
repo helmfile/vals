@@ -11,6 +11,8 @@ import (
 	"sync"
 
 	vault "github.com/hashicorp/vault/api"
+	"github.com/hashicorp/vault/api/cliconfig"
+	"github.com/hashicorp/vault/api/tokenhelper"
 	"golang.org/x/sync/singleflight"
 
 	"github.com/helmfile/vals/pkg/api"
@@ -372,22 +374,12 @@ func (p *provider) ensureClient() (*vault.Client, error) {
 			}
 
 			// By default Vault token is set from VAULT_TOKEN env var by NewClient()
-			// But if VAULT_TOKEN isn't set, token can be retrieved from VAULT_TOKEN_FILE env or ~/.vault-token file
 			if cli.Token() == "" {
-				tokenFile := os.Getenv("VAULT_TOKEN_FILE")
-				// if VAULT_TOKEN_FILE env is not set, use default ~/.vault-token
-				if tokenFile == "" {
-					homeDir := os.Getenv("HOME")
-					if homeDir != "" {
-						tokenFile = filepath.Join(homeDir, ".vault-token")
-					}
+				token, err := p.defaultToken()
+				if err != nil {
+					return nil, err
 				}
-				if tokenFile != "" {
-					token, _ := p.readFile(tokenFile)
-					if token != "" {
-						cli.SetToken(token)
-					}
-				}
+				cli.SetToken(token)
 			}
 		case "approle":
 			data := map[string]any{
@@ -495,6 +487,56 @@ func (p *provider) ensureClient() (*vault.Client, error) {
 		p.client = cli
 	}
 	return p.client, nil
+}
+
+// defaultToken returns the token to use when VAULT_TOKEN isn't set: it is
+// retrieved from VAULT_TOKEN_FILE env, the token helper or ~/.vault-token file.
+func (p *provider) defaultToken() (string, error) {
+	tokenFile := os.Getenv("VAULT_TOKEN_FILE")
+	// if VAULT_TOKEN_FILE env is not set, use the token helper, as the Vault CLI does
+	if tokenFile == "" {
+		token, err := p.externalHelperToken()
+		if token != "" || err != nil {
+			return token, err
+		}
+		// without external token helper, use default ~/.vault-token
+		homeDir := os.Getenv("HOME")
+		if homeDir != "" {
+			tokenFile = filepath.Join(homeDir, ".vault-token")
+		}
+	}
+	if tokenFile == "" {
+		return "", nil
+	}
+	token, _ := p.readFile(tokenFile)
+	return token, nil
+}
+
+// externalHelperToken returns the token provided by the external token helper
+// configured in the Vault CLI config file (~/.vault, or VAULT_CONFIG_PATH), or
+// an empty string when there is none.
+// See https://developer.hashicorp.com/vault/docs/commands/token-helper
+func (p *provider) externalHelperToken() (string, error) {
+	helper, err := cliconfig.DefaultTokenHelper()
+	if err != nil {
+		// The CLI config file is not ours to validate: ignore it, as before.
+		p.log.Debugf("vault: skipping token helper: %v", err)
+		return "", nil
+	}
+	external, ok := helper.(*tokenhelper.ExternalTokenHelper)
+	if !ok {
+		return "", nil
+	}
+	// A token helper usually picks the token matching VAULT_ADDR, so make sure
+	// it sees the address in use, which may come from the address parameter.
+	if p.Address != "" {
+		external.Env = append(os.Environ(), "VAULT_ADDR="+p.Address)
+	}
+	token, err := external.Get()
+	if err != nil {
+		return "", fmt.Errorf("vault: token helper %q: %w", external.Path(), err)
+	}
+	return strings.TrimSpace(token), nil
 }
 
 func (p *provider) readFile(path string) (string, error) {

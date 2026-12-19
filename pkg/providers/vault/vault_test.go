@@ -4,6 +4,9 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -224,5 +227,138 @@ func TestGetStringMap_KVv1(t *testing.T) {
 	}
 	if got["foo"] != "bar" {
 		t.Errorf("GetStringMap = %v, want foo=bar", got)
+	}
+}
+
+// TestTokenHelper asserts how the token is resolved when neither VAULT_TOKEN
+// nor VAULT_TOKEN_FILE is set: from the external token helper configured in the
+// Vault CLI config file when there is one, from ~/.vault-token otherwise.
+func TestTokenHelper(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the fake token helper is a shell script")
+	}
+
+	const (
+		envAddr   = "http://env.example.com:8200"
+		paramAddr = "http://param.example.com:8200"
+	)
+
+	// The fake helper answers with a token derived from the address it is given.
+	echoHelper := "#!/bin/sh\n[ \"$1\" = get ] && echo \"token-for-$VAULT_ADDR\"\n"
+
+	tests := []struct {
+		name      string
+		helper    string // script of the external token helper, if any
+		address   string // address parameter
+		token     string // VAULT_TOKEN
+		tokenFile string // content of ~/.vault-token, if any
+		want      string
+		wantErr   string
+		envFile   bool // point VAULT_TOKEN_FILE to a file holding "file-token"
+	}{
+		{
+			name:      "no helper",
+			tokenFile: "home-token",
+			want:      "home-token",
+		},
+		{
+			name: "no helper, no token",
+			want: "",
+		},
+		{
+			name:   "helper with address from environment",
+			helper: echoHelper,
+			want:   "token-for-" + envAddr,
+		},
+		{
+			name:    "helper with address from parameter",
+			helper:  echoHelper,
+			address: paramAddr,
+			want:    "token-for-" + paramAddr,
+		},
+		{
+			name:      "helper takes precedence over home token file",
+			helper:    echoHelper,
+			tokenFile: "home-token",
+			want:      "token-for-" + envAddr,
+		},
+		{
+			name:      "helper without token falls back to home token file",
+			helper:    "#!/bin/sh\n",
+			tokenFile: "home-token",
+			want:      "home-token",
+		},
+		{
+			name:   "VAULT_TOKEN takes precedence over helper",
+			helper: echoHelper,
+			token:  "env-token",
+			want:   "env-token",
+		},
+		{
+			name:    "VAULT_TOKEN_FILE takes precedence over helper",
+			helper:  echoHelper,
+			envFile: true,
+			want:    "file-token",
+		},
+		{
+			name:    "failing helper",
+			helper:  "#!/bin/sh\necho boom >&2\nexit 1\n",
+			wantErr: "boom",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			write := func(name, content string, perm os.FileMode) string {
+				t.Helper()
+				path := filepath.Join(dir, name)
+				if err := os.WriteFile(path, []byte(content), perm); err != nil {
+					t.Fatal(err)
+				}
+				return path
+			}
+
+			// Avoid picking up a developer's real token, token file or helper.
+			t.Setenv("HOME", dir)
+			t.Setenv("VAULT_ADDR", envAddr)
+			t.Setenv("VAULT_TOKEN", tt.token)
+			t.Setenv("VAULT_TOKEN_FILE", "")
+			t.Setenv("VAULT_CONFIG_PATH", filepath.Join(dir, "config"))
+
+			if tt.helper != "" {
+				helper := write("helper", tt.helper, 0o700)
+				write("config", "token_helper = \""+helper+"\"\n", 0o600)
+			}
+			if tt.tokenFile != "" {
+				write(".vault-token", tt.tokenFile, 0o600)
+			}
+			if tt.envFile {
+				t.Setenv("VAULT_TOKEN_FILE", write("token-file", "file-token", 0o600))
+			}
+
+			cfg := config.MapConfig{M: map[string]any{}}
+			if tt.address != "" {
+				cfg.M["address"] = tt.address
+			}
+			p := New(log.New(log.Config{Output: nil}), cfg)
+
+			cli, err := p.ensureClient()
+			if tt.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Fatalf("ensureClient error = %v, want it to contain %q", err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := cli.Token(); got != tt.want {
+				t.Errorf("token = %q, want %q", got, tt.want)
+			}
+			if got := os.Getenv("VAULT_ADDR"); got != envAddr {
+				t.Errorf("VAULT_ADDR = %q, want it left untouched as %q", got, envAddr)
+			}
+		})
 	}
 }
