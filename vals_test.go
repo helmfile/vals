@@ -176,6 +176,33 @@ func TestGet(t *testing.T) {
 	}
 }
 
+// TestGetExcludeSecret covers Options.ExcludeSecret (the --exclude-secret flag):
+// secretref+<uri> must be left as-is while every ref+<uri> in the same string is replaced.
+func TestGetExcludeSecret(t *testing.T) {
+	testCases := []struct {
+		code     string
+		expected string
+	}{
+		{"secretref+echo://secret/value", "secretref+echo://secret/value"},
+		{"ref+echo://public/value", "public/value"},
+		{"secretref+echo://secret/value ref+echo://public/value", "secretref+echo://secret/value public/value"},
+		{"ref+echo://public/value secretref+echo://secret/value", "public/value secretref+echo://secret/value"},
+		{
+			"secretref+echo://secret/value ref+echo://public/value secretref+echo://secret/value",
+			"secretref+echo://secret/value public/value secretref+echo://secret/value",
+		},
+	}
+
+	for idx, testCase := range testCases {
+		t.Run(strconv.Itoa(idx), func(t *testing.T) {
+			t.Parallel()
+			got, err := Get(testCase.code, Options{ExcludeSecret: true})
+			require.NoError(t, err)
+			require.Equal(t, testCase.expected, got)
+		})
+	}
+}
+
 func TestFlatten(t *testing.T) {
 	testCases := []struct {
 		name     string
