@@ -102,9 +102,9 @@ func (e *ExpandRegexMatch) InString(s string) (string, error) {
 
 		kind := s[ixs[2]:ixs[3]]
 		if !e.shouldExpand(kind) {
-			sb.WriteString(s)
-			// FIXME: this skips the rest of the string, is this intended?
-			return sb.String(), nil
+			sb.WriteString(s[:ixs[1]])
+			s = s[ixs[1]:]
+			continue
 		}
 
 		ref := s[ixs[6]:ixs[7]]

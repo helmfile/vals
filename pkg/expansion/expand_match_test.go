@@ -100,6 +100,27 @@ func TestExpandRegexpMatchInString(t *testing.T) {
 			expected: "secretref+vault://srv/foo/bar",
 		},
 		{
+			name:     "expand ref after excluded secretref",
+			regex:    DefaultRefRegexp,
+			only:     []string{"ref"},
+			input:    "secretref+vault://srv/secret+, ref+vault://srv/public",
+			expected: "secretref+vault://srv/secret+, vault-srv-/public",
+		},
+		{
+			name:     "expand secretref after excluded ref",
+			regex:    DefaultRefRegexp,
+			only:     []string{"secretref"},
+			input:    "ref+vault://srv/public, secretref+vault://srv/secret+",
+			expected: "ref+vault://srv/public, vault-srv-/secret",
+		},
+		{
+			name:     "expand ref after multiple excluded secretrefs",
+			regex:    DefaultRefRegexp,
+			only:     []string{"ref"},
+			input:    "secretref+vault://srv/a+, secretref+vault://srv/b+, ref+vault://srv/public",
+			expected: "secretref+vault://srv/a+, secretref+vault://srv/b+, vault-srv-/public",
+		},
+		{
 			name:     "secretref",
 			regex:    DefaultRefRegexp,
 			only:     []string{"ref", "secretref"},
@@ -228,6 +249,7 @@ func TestExpandRegexpMatchInMap(t *testing.T) {
 		input    map[string]any
 		expected map[string]any
 		name     string
+		only     []string
 	}{
 		{
 			name:     "string",
@@ -271,6 +293,22 @@ func TestExpandRegexpMatchInMap(t *testing.T) {
 			input:    map[string]any{"k": map[string]any{"k2": "ref+vault://srv/foo/bar"}},
 			expected: map[string]any{"k": map[string]any{"k2": "vault-srv-/foo/bar"}},
 		},
+		{
+			// the whole value is an excluded ref: InValue must return it untouched
+			name:     "excluded secretref alone",
+			regex:    DefaultRefRegexp,
+			only:     []string{"ref"},
+			input:    map[string]any{"k": "secretref+vault://srv/secret"},
+			expected: map[string]any{"k": "secretref+vault://srv/secret"},
+		},
+		{
+			// partial match falls through to InString, which must keep scanning after the excluded ref
+			name:     "expand ref after excluded secretref",
+			regex:    DefaultRefRegexp,
+			only:     []string{"ref"},
+			input:    map[string]any{"k": "secretref+vault://srv/secret+, ref+vault://srv/public"},
+			expected: map[string]any{"k": "secretref+vault://srv/secret+, vault-srv-/public"},
+		},
 	}
 
 	for i := range testcases {
@@ -289,6 +327,7 @@ func TestExpandRegexpMatchInMap(t *testing.T) {
 			expand := ExpandRegexMatch{
 				Target: tc.regex,
 				Lookup: lookup,
+				Only:   tc.only,
 			}
 
 			actual, err := expand.InMap(tc.input)
