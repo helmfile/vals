@@ -489,32 +489,34 @@ func (p *provider) ensureClient() (*vault.Client, error) {
 	return p.client, nil
 }
 
-// defaultToken returns the token to use when VAULT_TOKEN isn't set: it is
-// retrieved from VAULT_TOKEN_FILE env, the token helper or ~/.vault-token file.
+// defaultToken returns the token to use when VAULT_TOKEN isn't set, looking it
+// up in this order: the VAULT_TOKEN_FILE env, the token helper configured for
+// the Vault CLI, and the ~/.vault-token file.
 func (p *provider) defaultToken() (string, error) {
-	tokenFile := os.Getenv("VAULT_TOKEN_FILE")
-	// if VAULT_TOKEN_FILE env is not set, use the token helper, as the Vault CLI does
-	if tokenFile == "" {
-		token, err := p.externalHelperToken()
-		if token != "" || err != nil {
-			return token, err
-		}
-		// without external token helper, use default ~/.vault-token
-		homeDir := os.Getenv("HOME")
-		if homeDir != "" {
-			tokenFile = filepath.Join(homeDir, ".vault-token")
-		}
+	if tokenFile := os.Getenv("VAULT_TOKEN_FILE"); tokenFile != "" {
+		token, _ := p.readFile(tokenFile)
+		return token, nil
 	}
-	if tokenFile == "" {
+
+	// Without VAULT_TOKEN_FILE, ask the token helper as the Vault CLI does, and
+	// fall back to ~/.vault-token when it provides no token.
+	token, err := p.externalHelperToken()
+	if token != "" || err != nil {
+		return token, err
+	}
+
+	homeDir := os.Getenv("HOME")
+	if homeDir == "" {
 		return "", nil
 	}
-	token, _ := p.readFile(tokenFile)
+	token, _ = p.readFile(filepath.Join(homeDir, ".vault-token"))
 	return token, nil
 }
 
 // externalHelperToken returns the token provided by the external token helper
 // configured in the Vault CLI config file (~/.vault, or VAULT_CONFIG_PATH), or
-// an empty string when there is none.
+// an empty string when there is none, when the config file can't be read, or
+// when the helper holds no token.
 // See https://developer.hashicorp.com/vault/docs/commands/token-helper
 func (p *provider) externalHelperToken() (string, error) {
 	helper, err := cliconfig.DefaultTokenHelper()

@@ -230,9 +230,9 @@ func TestGetStringMap_KVv1(t *testing.T) {
 	}
 }
 
-// TestTokenHelper asserts how the token is resolved when neither VAULT_TOKEN
-// nor VAULT_TOKEN_FILE is set: from the external token helper configured in the
-// Vault CLI config file when there is one, from ~/.vault-token otherwise.
+// TestTokenHelper asserts how the token is resolved with the token auth method:
+// VAULT_TOKEN and VAULT_TOKEN_FILE win over the external token helper configured
+// in the Vault CLI config file, which wins over the ~/.vault-token file.
 func TestTokenHelper(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the fake token helper is a shell script")
@@ -247,14 +247,17 @@ func TestTokenHelper(t *testing.T) {
 	echoHelper := "#!/bin/sh\n[ \"$1\" = get ] && echo \"token-for-$VAULT_ADDR\"\n"
 
 	tests := []struct {
-		name      string
-		helper    string // script of the external token helper, if any
-		address   string // address parameter
-		token     string // VAULT_TOKEN
-		tokenFile string // content of ~/.vault-token, if any
-		want      string
-		wantErr   string
-		envFile   bool // point VAULT_TOKEN_FILE to a file holding "file-token"
+		name       string
+		helper     string // script of the external token helper, if any
+		helperPath string // name of a token helper declared in the CLI config but never written, if any
+		config     string // content of the Vault CLI config file, when not derived from helper or helperPath
+		address    string // address parameter
+		token      string // VAULT_TOKEN
+		tokenFile  string // content of ~/.vault-token, if any
+		want       string
+		wantErr    string
+		noAddress  bool // leave VAULT_ADDR unset too, so that no address is known
+		envFile    bool // point VAULT_TOKEN_FILE to a file holding "file-token"
 	}{
 		{
 			name:      "no helper",
@@ -266,6 +269,18 @@ func TestTokenHelper(t *testing.T) {
 			want: "",
 		},
 		{
+			name:      "config file that is not a Vault CLI config is ignored",
+			config:    "vault_password_file = \"~/.vault_pass\"\n",
+			tokenFile: "home-token",
+			want:      "home-token",
+		},
+		{
+			name:       "missing helper binary is ignored",
+			helperPath: "missing-helper",
+			tokenFile:  "home-token",
+			want:       "home-token",
+		},
+		{
 			name:   "helper with address from environment",
 			helper: echoHelper,
 			want:   "token-for-" + envAddr,
@@ -275,6 +290,12 @@ func TestTokenHelper(t *testing.T) {
 			helper:  echoHelper,
 			address: paramAddr,
 			want:    "token-for-" + paramAddr,
+		},
+		{
+			name:      "helper without any address",
+			helper:    echoHelper,
+			noAddress: true,
+			want:      "token-for-",
 		},
 		{
 			name:      "helper takes precedence over home token file",
@@ -320,15 +341,25 @@ func TestTokenHelper(t *testing.T) {
 			}
 
 			// Avoid picking up a developer's real token, token file or helper.
+			wantAddrEnv := envAddr
+			if tt.noAddress {
+				wantAddrEnv = ""
+			}
 			t.Setenv("HOME", dir)
-			t.Setenv("VAULT_ADDR", envAddr)
+			t.Setenv("VAULT_ADDR", wantAddrEnv)
 			t.Setenv("VAULT_TOKEN", tt.token)
 			t.Setenv("VAULT_TOKEN_FILE", "")
 			t.Setenv("VAULT_CONFIG_PATH", filepath.Join(dir, "config"))
 
-			if tt.helper != "" {
-				helper := write("helper", tt.helper, 0o700)
-				write("config", "token_helper = \""+helper+"\"\n", 0o600)
+			cliConfig := tt.config
+			switch {
+			case tt.helper != "":
+				cliConfig = "token_helper = \"" + write("helper", tt.helper, 0o700) + "\"\n"
+			case tt.helperPath != "":
+				cliConfig = "token_helper = \"" + filepath.Join(dir, tt.helperPath) + "\"\n"
+			}
+			if cliConfig != "" {
+				write("config", cliConfig, 0o600)
 			}
 			if tt.tokenFile != "" {
 				write(".vault-token", tt.tokenFile, 0o600)
@@ -337,7 +368,9 @@ func TestTokenHelper(t *testing.T) {
 				t.Setenv("VAULT_TOKEN_FILE", write("token-file", "file-token", 0o600))
 			}
 
-			cfg := config.MapConfig{M: map[string]any{}}
+			// The auth method is pinned so that VAULT_AUTH_METHOD from the
+			// environment can't route the test away from the token lookup.
+			cfg := config.MapConfig{M: map[string]any{"auth_method": "token"}}
 			if tt.address != "" {
 				cfg.M["address"] = tt.address
 			}
@@ -356,8 +389,8 @@ func TestTokenHelper(t *testing.T) {
 			if got := cli.Token(); got != tt.want {
 				t.Errorf("token = %q, want %q", got, tt.want)
 			}
-			if got := os.Getenv("VAULT_ADDR"); got != envAddr {
-				t.Errorf("VAULT_ADDR = %q, want it left untouched as %q", got, envAddr)
+			if got := os.Getenv("VAULT_ADDR"); got != wantAddrEnv {
+				t.Errorf("VAULT_ADDR = %q, want it left untouched as %q", got, wantAddrEnv)
 			}
 		})
 	}
