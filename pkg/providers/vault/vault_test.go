@@ -4,6 +4,9 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -224,5 +227,171 @@ func TestGetStringMap_KVv1(t *testing.T) {
 	}
 	if got["foo"] != "bar" {
 		t.Errorf("GetStringMap = %v, want foo=bar", got)
+	}
+}
+
+// TestTokenHelper asserts how the token is resolved with the token auth method:
+// VAULT_TOKEN and VAULT_TOKEN_FILE win over the external token helper configured
+// in the Vault CLI config file, which wins over the ~/.vault-token file.
+func TestTokenHelper(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the fake token helper is a shell script")
+	}
+
+	const (
+		envAddr   = "http://env.example.com:8200"
+		paramAddr = "http://param.example.com:8200"
+	)
+
+	// The fake helper answers with a token derived from the address it is given.
+	echoHelper := "#!/bin/sh\n[ \"$1\" = get ] && echo \"token-for-$VAULT_ADDR\"\n"
+
+	tests := []struct {
+		name       string
+		helper     string // script of the external token helper, if any
+		helperPath string // name of a token helper declared in the CLI config but never written, if any
+		config     string // content of the Vault CLI config file, when not derived from helper or helperPath
+		address    string // address parameter
+		token      string // VAULT_TOKEN
+		tokenFile  string // content of ~/.vault-token, if any
+		want       string
+		wantErr    string
+		noAddress  bool // leave VAULT_ADDR unset too, so that no address is known
+		envFile    bool // point VAULT_TOKEN_FILE to a file holding "file-token"
+	}{
+		{
+			name:      "no helper",
+			tokenFile: "home-token",
+			want:      "home-token",
+		},
+		{
+			name: "no helper, no token",
+			want: "",
+		},
+		{
+			name:      "config file that is not a Vault CLI config is ignored",
+			config:    "vault_password_file = \"~/.vault_pass\"\n",
+			tokenFile: "home-token",
+			want:      "home-token",
+		},
+		{
+			name:       "missing helper binary is ignored",
+			helperPath: "missing-helper",
+			tokenFile:  "home-token",
+			want:       "home-token",
+		},
+		{
+			name:   "helper with address from environment",
+			helper: echoHelper,
+			want:   "token-for-" + envAddr,
+		},
+		{
+			name:    "helper with address from parameter",
+			helper:  echoHelper,
+			address: paramAddr,
+			want:    "token-for-" + paramAddr,
+		},
+		{
+			name:      "helper without any address",
+			helper:    echoHelper,
+			noAddress: true,
+			want:      "token-for-",
+		},
+		{
+			name:      "helper takes precedence over home token file",
+			helper:    echoHelper,
+			tokenFile: "home-token",
+			want:      "token-for-" + envAddr,
+		},
+		{
+			name:      "helper without token falls back to home token file",
+			helper:    "#!/bin/sh\n",
+			tokenFile: "home-token",
+			want:      "home-token",
+		},
+		{
+			name:   "VAULT_TOKEN takes precedence over helper",
+			helper: echoHelper,
+			token:  "env-token",
+			want:   "env-token",
+		},
+		{
+			name:    "VAULT_TOKEN_FILE takes precedence over helper",
+			helper:  echoHelper,
+			envFile: true,
+			want:    "file-token",
+		},
+		{
+			name:    "failing helper",
+			helper:  "#!/bin/sh\necho boom >&2\nexit 1\n",
+			wantErr: "boom",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			write := func(name, content string, perm os.FileMode) string {
+				t.Helper()
+				path := filepath.Join(dir, name)
+				if err := os.WriteFile(path, []byte(content), perm); err != nil {
+					t.Fatal(err)
+				}
+				return path
+			}
+
+			// Avoid picking up a developer's real token, token file or helper.
+			wantAddrEnv := envAddr
+			if tt.noAddress {
+				wantAddrEnv = ""
+			}
+			t.Setenv("HOME", dir)
+			t.Setenv("VAULT_ADDR", wantAddrEnv)
+			t.Setenv("VAULT_TOKEN", tt.token)
+			t.Setenv("VAULT_TOKEN_FILE", "")
+			t.Setenv("VAULT_CONFIG_PATH", filepath.Join(dir, "config"))
+
+			cliConfig := tt.config
+			switch {
+			case tt.helper != "":
+				cliConfig = "token_helper = \"" + write("helper", tt.helper, 0o700) + "\"\n"
+			case tt.helperPath != "":
+				cliConfig = "token_helper = \"" + filepath.Join(dir, tt.helperPath) + "\"\n"
+			}
+			if cliConfig != "" {
+				write("config", cliConfig, 0o600)
+			}
+			if tt.tokenFile != "" {
+				write(".vault-token", tt.tokenFile, 0o600)
+			}
+			if tt.envFile {
+				t.Setenv("VAULT_TOKEN_FILE", write("token-file", "file-token", 0o600))
+			}
+
+			// The auth method is pinned so that VAULT_AUTH_METHOD from the
+			// environment can't route the test away from the token lookup.
+			cfg := config.MapConfig{M: map[string]any{"auth_method": "token"}}
+			if tt.address != "" {
+				cfg.M["address"] = tt.address
+			}
+			p := New(log.New(log.Config{Output: nil}), cfg)
+
+			cli, err := p.ensureClient()
+			if tt.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Fatalf("ensureClient error = %v, want it to contain %q", err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := cli.Token(); got != tt.want {
+				t.Errorf("token = %q, want %q", got, tt.want)
+			}
+			if got := os.Getenv("VAULT_ADDR"); got != wantAddrEnv {
+				t.Errorf("VAULT_ADDR = %q, want it left untouched as %q", got, wantAddrEnv)
+			}
+		})
 	}
 }
