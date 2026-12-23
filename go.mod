@@ -36,7 +36,7 @@ require (
 	github.com/google/go-cmp v0.7.0
 	github.com/googleapis/gax-go/v2 v2.27.1
 	github.com/hashicorp/golang-lru v1.0.2
-	github.com/hashicorp/hcp-sdk-go v0.175.0
+	github.com/hashicorp/hcp-sdk-go v0.176.0
 	github.com/hashicorp/vault/api v1.23.0
 	github.com/infisical/go-sdk v0.9.2
 	github.com/openbao/openbao/api/v2 v2.7.1
