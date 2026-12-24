@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // TextInput reads a file (or stdin) as raw text and returns the contents as a string.
@@ -147,10 +147,15 @@ func Output(output io.Writer, format string, nodes []yaml.Node) error {
 			}
 			_, _ = fmt.Fprintln(output, string(bs))
 		} else {
-			encoder := yaml.NewEncoder(output)
-			encoder.SetIndent(2)
-
-			if err := encoder.Encode(v); err != nil {
+			// Keep long lines in one piece, the default is to wrap them at 80 columns
+			dumper, err := yaml.NewDumper(output, yaml.WithV3Defaults(), yaml.WithIndent(2), yaml.WithLineWidth(-1))
+			if err != nil {
+				return err
+			}
+			if err := dumper.Dump(v); err != nil {
+				return err
+			}
+			if err := dumper.Close(); err != nil {
 				return err
 			}
 		}
