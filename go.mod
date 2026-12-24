@@ -44,9 +44,9 @@ require (
 	github.com/scaleway/scaleway-sdk-go v1.44.0
 	github.com/stretchr/testify v1.12.1
 	github.com/tidwall/gjson v1.20.7
-	github.com/yandex-cloud/go-genproto v0.148.0
-	github.com/yandex-cloud/go-sdk/services/lockbox v0.0.116
-	github.com/yandex-cloud/go-sdk/v2 v2.194.0
+	github.com/yandex-cloud/go-genproto v0.150.0
+	github.com/yandex-cloud/go-sdk/services/lockbox v0.0.117
+	github.com/yandex-cloud/go-sdk/v2 v2.195.0
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/sync v0.25.0
 	google.golang.org/api v0.319.0
