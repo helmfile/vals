@@ -13,9 +13,9 @@ import (
 	pm "cloud.google.com/go/parametermanager/apiv1"
 	pmpb "cloud.google.com/go/parametermanager/apiv1/parametermanagerpb"
 	"github.com/googleapis/gax-go/v2"
+	"go.yaml.in/yaml/v4"
 	"google.golang.org/api/iterator"
 	"google.golang.org/api/option"
-	"gopkg.in/yaml.v3"
 
 	"github.com/helmfile/vals/pkg/api"
 )

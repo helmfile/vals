@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"maps"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 func ModifyStringValues(v any, f func(path string) (any, error)) (any, error) {

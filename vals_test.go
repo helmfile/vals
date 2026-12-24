@@ -130,6 +130,31 @@ foo: foo/bar
 foo: ref+echo://foo/bar`, `bar: bar
 foo: foo/bar
 `},
+		// multi-line strings that start with an empty line, a space or a tab
+		{`list:
+  - "\n  set -e\n  run\n"
+  - " foo\nbar\n"
+  - "\tfoo\nbar\n"
+script: "\nset -e\nrun\n"
+`, `list:
+  - |2
+
+      set -e
+      run
+  - |2
+     foo
+    bar
+  - |2
+    	foo
+    bar
+script: |
+
+  set -e
+  run
+`},
+		{`foo: a line that is longer than 80 characters is not wrapped, so that the output stays as it was in the input
+`, `foo: a line that is longer than 80 characters is not wrapped, so that the output stays as it was in the input
+`},
 	}
 
 	for idx, testCase := range testCases {
