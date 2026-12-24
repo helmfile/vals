@@ -4,17 +4,24 @@ import (
 	"bytes"
 	"crypto/md5"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/helmfile/vals/pkg/config"
+	"github.com/helmfile/vals/pkg/stringmapprovider"
+	"github.com/helmfile/vals/pkg/stringprovider"
 )
 
 func TestExec(t *testing.T) {
+	t.Setenv("VALS_DISABLED_PROVIDERS", "exec")
 	dir := t.TempDir()
 
 	// should evaluate to "x: baz"
@@ -99,6 +106,77 @@ func TestGetExecProvider(t *testing.T) {
 			require.Equal(t, tc.expected, got)
 		})
 	}
+}
+
+func TestDisabledProviders(t *testing.T) {
+	r, err := New(Options{})
+	require.NoError(t, err)
+
+	t.Run("disabled exec does not run commands", func(t *testing.T) {
+		if runtime.GOOS == "windows" {
+			t.Skip("exec fixture uses a POSIX shell")
+		}
+
+		dir := t.TempDir()
+		script := filepath.Join(dir, "write-sentinel")
+		sentinel := filepath.Join(dir, "invoked")
+		t.Setenv("VALS_TEST_EXEC_SENTINEL", sentinel)
+		require.NoError(t, os.WriteFile(script, []byte("#!/bin/sh\nprintf invoked > \"$VALS_TEST_EXEC_SENTINEL\"\n"), 0o700))
+		uri := url.URL{Scheme: "exec", Path: script}
+		ref := "ref+" + uri.String()
+
+		t.Setenv("VALS_DISABLED_PROVIDERS", "")
+		_, err := Get(ref, Options{})
+		require.NoError(t, err)
+		require.FileExists(t, sentinel)
+		require.NoError(t, os.Remove(sentinel))
+
+		t.Setenv("VALS_DISABLED_PROVIDERS", " , ExEc , unknown, ")
+		_, err = r.Get(ref)
+		require.NoFileExists(t, sentinel)
+		require.ErrorContains(t, err, `provider "exec" is disabled by VALS_DISABLED_PROVIDERS`)
+	})
+
+	t.Run("unlisted providers remain enabled", func(t *testing.T) {
+		t.Setenv("VALS_DISABLED_PROVIDERS", "exec")
+		got, err := r.Get("ref+echo://allowed/value")
+		require.NoError(t, err)
+		require.Equal(t, "allowed/value", got)
+	})
+
+	t.Run("cached values", func(t *testing.T) {
+		t.Setenv("VALS_DISABLED_PROVIDERS", "")
+		for _, ref := range []string{
+			"ref+echo://scalar/value",
+			"ref+echo://document/key/value#/document/key",
+		} {
+			_, err := r.Get(ref)
+			require.NoError(t, err)
+		}
+
+		t.Setenv("VALS_DISABLED_PROVIDERS", "echo")
+		for _, ref := range []string{
+			"ref+echo://scalar/value",
+			"ref+echo://document/key/value#/document/key",
+			"ref+echo://document/key/value#/document",
+		} {
+			_, err := r.Get(ref)
+			require.ErrorContains(t, err, `provider "echo" is disabled by VALS_DISABLED_PROVIDERS`, ref)
+		}
+	})
+}
+
+func TestDisabledProviderFactories(t *testing.T) {
+	t.Setenv("VALS_DISABLED_PROVIDERS", "exec")
+	provider := config.Map(map[string]any{KeyName: ProviderExec})
+	t.Run("string", func(t *testing.T) {
+		_, err := stringprovider.New(nil, provider, "")
+		require.ErrorContains(t, err, `provider "exec" is disabled by VALS_DISABLED_PROVIDERS`)
+	})
+	t.Run("string map", func(t *testing.T) {
+		_, err := stringmapprovider.New(nil, provider, "")
+		require.ErrorContains(t, err, `provider "exec" is disabled by VALS_DISABLED_PROVIDERS`)
+	})
 }
 
 func TestEvalNodes(t *testing.T) {
