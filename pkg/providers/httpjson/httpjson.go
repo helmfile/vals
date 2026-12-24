@@ -151,6 +151,10 @@ func (p *provider) GetString(uri string) (string, error) {
 		return "", fmt.Errorf("unable to query doc for value with xpath query using %v", uri)
 	}
 
+	if node.FirstChild == nil {
+		return "", fmt.Errorf("location %v is an empty object or array at %v", xpathQuery, url)
+	}
+
 	if node.FirstChild.Data != node.LastChild.Data {
 		return "", fmt.Errorf("location %v has child nodes at %v, please use a more granular query", xpathQuery, url)
 	}
@@ -159,11 +163,18 @@ func (p *provider) GetString(uri string) (string, error) {
 
 	if childNodesLength > 1 {
 		for child := node.FirstChild; child != nil; child = child.NextSibling {
-			values = append(values, child.Value().(string))
+			value, err := scalarString(child)
+			if err != nil {
+				return "", fmt.Errorf("location %v at %v: %w", xpathQuery, url, err)
+			}
+			values = append(values, value)
 		}
 		returnValue = strings.Join(values, ",")
 	} else {
-		returnValue = node.FirstChild.Value().(string)
+		returnValue, err = scalarString(node.FirstChild)
+		if err != nil {
+			return "", fmt.Errorf("location %v at %v: %w", xpathQuery, url, err)
+		}
 	}
 
 	if p.floatAsInt {
@@ -175,6 +186,17 @@ func (p *provider) GetString(uri string) (string, error) {
 	}
 
 	return returnValue, nil
+}
+
+// scalarString returns the JSON string, number or boolean held by node as a string.
+// jsonquery keeps the decoded JSON type of a value, so it is not always a string.
+func scalarString(node *jsonquery.Node) (string, error) {
+	switch value := node.Value().(type) {
+	case map[string]any, []any:
+		return "", fmt.Errorf("expected a scalar value but found %T, please use a more granular query", value)
+	default:
+		return fmt.Sprintf("%v", value), nil
+	}
 }
 
 func countChildNodes(node *jsonquery.Node) int {
