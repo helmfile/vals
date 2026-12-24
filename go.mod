@@ -9,7 +9,7 @@ require (
 	cloud.google.com/go/storage v1.72.0
 	filippo.io/age v1.3.2
 	github.com/1Password/connect-sdk-go v1.5.3
-	github.com/1password/onepassword-sdk-go v0.4.1
+	github.com/1password/onepassword-sdk-go v0.5.0
 	github.com/Azure/azure-sdk-for-go/sdk/azcore v1.24.0
 	github.com/Azure/azure-sdk-for-go/sdk/azidentity v1.15.0
 	github.com/Azure/azure-sdk-for-go/sdk/security/keyvault/azsecrets v1.5.1
