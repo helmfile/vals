@@ -1127,7 +1127,7 @@ If `?inCluster` is passed in the URI, ensure the pod running the `vals`command h
 
 Environment variables:
 
-- `KUBECONFIG` contains the path to the Kubeconfig that will be used to fetch the secret.
+- `KUBECONFIG` contains the path to the Kubeconfig that will be used to fetch the secret. As with `kubectl`, it can be a list of paths, whose files are merged.
 
 Examples:
 

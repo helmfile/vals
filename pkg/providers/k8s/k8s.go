@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -60,10 +62,10 @@ func getKubeConfigPath(cfg api.StaticConfig) (string, error) {
 
 	// Use path in KUBECONFIG environment variable if set
 	if envPath := os.Getenv("KUBECONFIG"); envPath != "" {
-		if _, err := os.Stat(envPath); err != nil {
-			return "", fmt.Errorf("KUBECONFIG environment variable is set but path %s does not exist.", envPath)
+		if slices.ContainsFunc(kubeConfigPaths(envPath), fileExists) {
+			return envPath, nil
 		}
-		return envPath, nil
+		return "", fmt.Errorf("KUBECONFIG environment variable is set but path %s does not exist.", envPath)
 	}
 
 	// Use default kubeconfig path if it exists
@@ -78,6 +80,20 @@ func getKubeConfigPath(cfg api.StaticConfig) (string, error) {
 	}
 
 	return "", fmt.Errorf("No path was found in any of the following: kubeContext URI param, KUBECONFIG environment variable, or default path %s does not exist.", defaultPath)
+}
+
+// kubeConfigPaths returns the kubeconfig files path refers to. Like kubectl, it reads the
+// value of KUBECONFIG as a list of files, unless path as a whole names an existing file.
+func kubeConfigPaths(path string) []string {
+	if fileExists(path) {
+		return []string{path}
+	}
+	return filepath.SplitList(path)
+}
+
+func fileExists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
 }
 
 // fetchObjectData validates a 4-part path and fetches the object data from Kubernetes.
@@ -187,8 +203,14 @@ func getKubeContext(cfg api.StaticConfig) string {
 
 // Build the client-go config using a specific context
 func buildConfigWithContextFromFlags(context string, kubeconfigPath string) (*rest.Config, error) {
+	loadingRules := &clientcmd.ClientConfigLoadingRules{ExplicitPath: kubeconfigPath}
+	if paths := kubeConfigPaths(kubeconfigPath); len(paths) > 1 {
+		// The files are merged, and the ones that do not exist are skipped.
+		loadingRules = &clientcmd.ClientConfigLoadingRules{Precedence: paths}
+	}
+
 	return clientcmd.NewNonInteractiveDeferredLoadingClientConfig(
-		&clientcmd.ClientConfigLoadingRules{ExplicitPath: kubeconfigPath},
+		loadingRules,
 		&clientcmd.ConfigOverrides{
 			CurrentContext: context,
 		}).ClientConfig()
