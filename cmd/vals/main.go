@@ -2,10 +2,12 @@ package main
 
 import (
 	"encoding/base64"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 
 	"gopkg.in/yaml.v3"
 
@@ -210,6 +212,12 @@ the vals-eval outputs onto the disk, for security reasons.`)
 			StreamYAML: *streamYAML,
 		})
 		if err != nil {
+			// Pass on the command's own exit status. ExitCode is -1 when a signal killed it.
+			var exitErr *exec.ExitError
+			if errors.As(err, &exitErr) && exitErr.ExitCode() > 0 {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(exitErr.ExitCode())
+			}
 			fatal("%v", err)
 		}
 	case CmdEnv:
