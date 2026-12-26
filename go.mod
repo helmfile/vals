@@ -32,7 +32,7 @@ require (
 	github.com/cyberark/conjur-api-go v0.23.1
 	github.com/fujiwara/tfstate-lookup v1.12.2
 	github.com/getsops/sops/v3 v3.13.3
-	github.com/go-openapi/runtime v0.33.3
+	github.com/go-openapi/runtime v0.34.1
 	github.com/google/go-cmp v0.7.0
 	github.com/googleapis/gax-go/v2 v2.27.1
 	github.com/hashicorp/golang-lru v1.0.2
@@ -132,27 +132,29 @@ require (
 	github.com/go-jose/go-jose/v4 v4.1.6 // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
-	github.com/go-openapi/analysis v1.0.0 // indirect
+	github.com/go-openapi/analysis v1.0.4 // indirect
+	github.com/go-openapi/core/json v0.0.5 // indirect
 	github.com/go-openapi/errors v0.22.9 // indirect
-	github.com/go-openapi/jsonpointer v1.0.2 // indirect
-	github.com/go-openapi/jsonreference v1.0.2 // indirect
-	github.com/go-openapi/loads v0.25.3 // indirect
-	github.com/go-openapi/runtime/server-middleware v0.33.3 // indirect
-	github.com/go-openapi/spec v1.0.1 // indirect
+	github.com/go-openapi/go-yaml v0.0.6 // indirect
+	github.com/go-openapi/jsonpointer v1.0.4 // indirect
+	github.com/go-openapi/jsonreference v1.0.4 // indirect
+	github.com/go-openapi/loads v0.26.1 // indirect
+	github.com/go-openapi/runtime/server-middleware v0.34.1 // indirect
+	github.com/go-openapi/spec v1.0.4 // indirect
 	github.com/go-openapi/strfmt v0.28.1 // indirect
 	github.com/go-openapi/swag v0.27.1 // indirect
 	github.com/go-openapi/swag/cmdutils v0.27.1 // indirect
-	github.com/go-openapi/swag/conv v0.29.2 // indirect
-	github.com/go-openapi/swag/fileutils v0.29.2 // indirect
-	github.com/go-openapi/swag/jsonutils v0.29.2 // indirect
-	github.com/go-openapi/swag/loading v0.29.1 // indirect
-	github.com/go-openapi/swag/mangling v0.29.1 // indirect
+	github.com/go-openapi/swag/conv v0.30.1 // indirect
+	github.com/go-openapi/swag/fileutils v0.30.1 // indirect
+	github.com/go-openapi/swag/jsonutils v0.30.1 // indirect
+	github.com/go-openapi/swag/loading v0.30.1 // indirect
+	github.com/go-openapi/swag/mangling v0.30.1 // indirect
 	github.com/go-openapi/swag/netutils v0.27.1 // indirect
-	github.com/go-openapi/swag/pools v0.29.2 // indirect
-	github.com/go-openapi/swag/stringutils v0.29.2 // indirect
-	github.com/go-openapi/swag/typeutils v0.29.2 // indirect
-	github.com/go-openapi/swag/yamlutils v0.29.1 // indirect
-	github.com/go-openapi/validate v1.0.0 // indirect
+	github.com/go-openapi/swag/pools v0.30.1 // indirect
+	github.com/go-openapi/swag/stringutils v0.30.1 // indirect
+	github.com/go-openapi/swag/typeutils v0.30.1 // indirect
+	github.com/go-openapi/swag/yamlutils v0.30.1 // indirect
+	github.com/go-openapi/validate v1.0.6 // indirect
 	github.com/go-playground/locales v0.14.2 // indirect
 	github.com/go-playground/universal-translator v0.18.2 // indirect
 	github.com/go-playground/validator/v10 v10.30.5 // indirect
