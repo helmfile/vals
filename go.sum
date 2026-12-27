@@ -650,8 +650,8 @@ github.com/xeipuuv/gojsonreference v0.0.0-20180127040603-bd5ef7bd5415 h1:EzJWgHo
 github.com/xeipuuv/gojsonreference v0.0.0-20180127040603-bd5ef7bd5415/go.mod h1:GwrjFmJcFw6At/Gs6z4yjiIwzuJ1/+UwLxMQDVQXShQ=
 github.com/xeipuuv/gojsonschema v1.2.0 h1:LhYJRs+L4fBtjZUfuSZIKGeVu0QRy8e5Xi7D17UxZ74=
 github.com/xeipuuv/gojsonschema v1.2.0/go.mod h1:anYRn/JVcOK2ZgGU+IjEV4nwlhoK5sQluxsYJ78Id3Y=
-github.com/yandex-cloud/go-genproto v0.150.0 h1:xTtRtvOt0KL2j7RjhmhX2axIAtvl0S1sxH6w6S7rUtc=
-github.com/yandex-cloud/go-genproto v0.150.0/go.mod h1:0LDD/IZLIUIV4iPH+YcF+jysO3jkSvADFGm4dCAuwQo=
+github.com/yandex-cloud/go-genproto v0.154.0 h1:DD3rJgYAJjNKHpG5WM9nu/YXDkTm4nvXJQQcm8F8HPo=
+github.com/yandex-cloud/go-genproto v0.154.0/go.mod h1:0LDD/IZLIUIV4iPH+YcF+jysO3jkSvADFGm4dCAuwQo=
 github.com/yandex-cloud/go-sdk/services/lockbox v0.0.117 h1:Dl1pnhUU0ucQgwwePEWlcenRZKyT3iXDVPJ4Jc5Kh0I=
 github.com/yandex-cloud/go-sdk/services/lockbox v0.0.117/go.mod h1:Rihh2QKQdTS642rnIsFCTzD0dIht9znu5bDLHw/HrIo=
 github.com/yandex-cloud/go-sdk/v2 v2.195.0 h1:B27shatMI5gL+nuZf3MQmXQWwlxrf1G8F/KI18VLA0E=
