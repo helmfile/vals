@@ -23,8 +23,8 @@ cloud.google.com/go/monitoring v1.31.0 h1:LCuAoYiq8snyL/eDAG/VC73uWFXeax8+YEfmoN
 cloud.google.com/go/monitoring v1.31.0/go.mod h1:7uk2dIJIf7ra64dI1VuQ0ttoFqvtKjdzq46u6zNP1hU=
 cloud.google.com/go/parametermanager v1.3.0 h1:ISYOa6TABRfVfttjSlrIqv6/HlSTZRZSo8/Z+uZgbWs=
 cloud.google.com/go/parametermanager v1.3.0/go.mod h1:c+qYmQcP5dSYQVlti+Cak3I8/iJPCSWZ+2VLVG+q0VY=
-cloud.google.com/go/secretmanager v1.24.0 h1:gPz2Xjl13IAFhi7Y/J8tAVnsDuEXABSIydEA8Aeatdg=
-cloud.google.com/go/secretmanager v1.24.0/go.mod h1:S2EZCRLLtM7DEzGr73o5IvpmjCBacfzl0MXXyT4x//c=
+cloud.google.com/go/secretmanager v1.26.0 h1:L7/aDyzt1fxNJfvdZtmjm6t4Q1FgRQYNQP1Dn+bmd4o=
+cloud.google.com/go/secretmanager v1.26.0/go.mod h1:k/b927g5R9sT+ZhpzwLZtf1qZiHgqBlPo+4MqlIGWtM=
 cloud.google.com/go/storage v1.72.0 h1:9WTkWw8J47XsoMrmidNcbQa+1xM/f/IGUTeetFgSYzM=
 cloud.google.com/go/storage v1.72.0/go.mod h1:9GjqMhIuQUG74PwfyJETPMqc91w0qyfzoij+Skbscp4=
 cloud.google.com/go/trace v1.17.0 h1:7+RAkTVGq3rmO2G74BdhpP1Bvbk3rFWzGt1MfMfHBt8=
