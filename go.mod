@@ -27,7 +27,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/kms v1.65.2
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.116.0
 	github.com/aws/aws-sdk-go-v2/service/secretsmanager v1.53.2
-	github.com/aws/aws-sdk-go-v2/service/ssm v1.76.0
+	github.com/aws/aws-sdk-go-v2/service/ssm v1.86.3
 	github.com/aws/aws-sdk-go-v2/service/sts v1.57.3
 	github.com/cyberark/conjur-api-go v0.23.1
 	github.com/fujiwara/tfstate-lookup v1.12.2
