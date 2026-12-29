@@ -163,8 +163,8 @@ github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.20 h1:7ya0SOTn
 github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.20/go.mod h1:4+JapOiTvYoBtJDnrPU/mQQZ8D/5udc5Ck5d+3VkimE=
 github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.20.12 h1:H0IaQayT3TLiGIHiNnleQZTbndDlx7LGZ0NWZ5mDwjA=
 github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.20.12/go.mod h1:YuJJNxaOjnknLIrscBmkLhIpnmg9LzHd25sQRKUboGU=
-github.com/aws/aws-sdk-go-v2/service/kms v1.65.2 h1:85anShM+lpwYdH70/H89k3Mm2Za8YrWQ639YgBdjWsc=
-github.com/aws/aws-sdk-go-v2/service/kms v1.65.2/go.mod h1:259tsibXmA+bZtbJQalFtgXbdIKuGLTPl6QmgSyKsXI=
+github.com/aws/aws-sdk-go-v2/service/kms v1.66.0 h1:ciVq6cM0DWtaQaSdtOEBrA+0EsAie8xMORJHyiHPAK8=
+github.com/aws/aws-sdk-go-v2/service/kms v1.66.0/go.mod h1:5OGRW+fQ8wui3WSUJk1e5IDPHYVUeIHv2GR1GjnCqK0=
 github.com/aws/aws-sdk-go-v2/service/s3 v1.116.0 h1:0/glEMW6lLpeGOq7tDKn3314ookbLSvzRs71Oknt6gA=
 github.com/aws/aws-sdk-go-v2/service/s3 v1.116.0/go.mod h1:8NhAIBVYkVHq0hIbbzujdoou0VkKwMdG+De9e5oX6qI=
 github.com/aws/aws-sdk-go-v2/service/secretsmanager v1.53.2 h1:b9yy427O1t0Ah2UVLET7ZkOtkeurZueLyfyFhDSRs6g=
