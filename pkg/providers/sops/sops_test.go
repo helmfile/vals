@@ -281,7 +281,11 @@ func TestNewProviderReadsEncodeBase64(t *testing.T) {
 func newAgeEncryptedSOPSFile(t *testing.T, path string, branches sops.TreeBranches) {
 	t.Helper()
 
-	identity, err := filippoage.GenerateX25519Identity()
+	// age v1.4.0 deprecates X25519 keys (not post-quantum), so use a hybrid
+	// (ML-KEM-768 + X25519) identity instead. SOPS parses both the identity
+	// ("AGE-SECRET-KEY-PQ-1...") and the recipient ("age1pq1...") by prefix,
+	// so the rest of this helper is format-agnostic.
+	identity, err := filippoage.GenerateHybridIdentity()
 	if err != nil {
 		t.Fatalf("failed to generate age identity: %v", err)
 	}
