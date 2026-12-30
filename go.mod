@@ -16,7 +16,7 @@ require (
 	github.com/DelineaXPM/tss-sdk-go/v3 v3.1.0
 	github.com/DopplerHQ/cli v0.5.11-0.20230908185655-7aef4713e1a4
 	github.com/IBM/go-sdk-core/v5 v5.25.5
-	github.com/IBM/secrets-manager-go-sdk/v2 v2.0.34
+	github.com/IBM/secrets-manager-go-sdk/v2 v2.0.36
 	github.com/a8m/envsubst v1.4.3
 	github.com/antchfx/jsonquery v1.4.0
 	github.com/antchfx/xpath v1.4.0
@@ -141,7 +141,7 @@ require (
 	github.com/go-openapi/loads v0.26.1 // indirect
 	github.com/go-openapi/runtime/server-middleware v0.34.1 // indirect
 	github.com/go-openapi/spec v1.0.4 // indirect
-	github.com/go-openapi/strfmt v0.28.1 // indirect
+	github.com/go-openapi/strfmt v0.28.2 // indirect
 	github.com/go-openapi/swag v0.27.1 // indirect
 	github.com/go-openapi/swag/cmdutils v0.27.1 // indirect
 	github.com/go-openapi/swag/conv v0.30.1 // indirect
