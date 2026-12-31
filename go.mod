@@ -19,7 +19,7 @@ require (
 	github.com/IBM/secrets-manager-go-sdk/v2 v2.0.36
 	github.com/a8m/envsubst v1.4.3
 	github.com/antchfx/jsonquery v1.4.0
-	github.com/antchfx/xpath v1.4.0
+	github.com/antchfx/xpath v1.4.1
 	github.com/aws/aws-sdk-go v1.55.8
 	github.com/aws/aws-sdk-go-v2 v1.51.2
 	github.com/aws/aws-sdk-go-v2/config v1.34.2
