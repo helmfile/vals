@@ -3,7 +3,7 @@ module github.com/helmfile/vals
 go 1.27.3
 
 require (
-	cloud.google.com/go/kms v1.37.0
+	cloud.google.com/go/kms v1.38.0
 	cloud.google.com/go/parametermanager v1.3.0
 	cloud.google.com/go/secretmanager v1.26.0
 	cloud.google.com/go/storage v1.72.0
