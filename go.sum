@@ -252,8 +252,8 @@ github.com/felixge/httpsnoop v1.1.0 h1:3YtUj32ZZkqZtt3sZZsClsymw/QDuVfpNhoA31zeO
 github.com/felixge/httpsnoop v1.1.0/go.mod h1:Zqxgdd+1Rkcz8euOqdr7lqgCRJztwr5hp9vDSi5UZCE=
 github.com/fsnotify/fsnotify v1.8.0 h1:dAwr6QBTBZIkG8roQaJjGof0pp0EeF+tNV7YBP3F/8M=
 github.com/fsnotify/fsnotify v1.8.0/go.mod h1:8jBTzvmWwFyi3Pb8djgCCO5IBqzKJ/Jwo8TRcHyHii0=
-github.com/fujiwara/tfstate-lookup v1.12.2 h1:RWBn0ap60IhPlC3U8aAGljVZAqmnXXwXnQqlgTOH4/A=
-github.com/fujiwara/tfstate-lookup v1.12.2/go.mod h1:0QovJc0qPqGf7zmqHi4q3dg5Yw67Aop0SpfFEDM3GPE=
+github.com/fujiwara/tfstate-lookup v1.14.0 h1:oT7aHRraSbGaXH4Jq6Lwu95VYyox0IKzk3joqFCwLHA=
+github.com/fujiwara/tfstate-lookup v1.14.0/go.mod h1:NzENZp7mZFClFbGW6ZrxMQpVQt0L3dYKWCBNzmGk7yE=
 github.com/fxamacker/cbor/v2 v2.9.4 h1:xwjVlxEMR3S605oUlgBjKLTTeGFciYPGYCtF/35LKGo=
 github.com/fxamacker/cbor/v2 v2.9.4/go.mod h1:vM4b+DJCtHn+zz7h3FFp/hDAI9WNWCsZj23V5ytsSxQ=
 github.com/gabriel-vasile/mimetype v1.4.16 h1:5izNFuvA37st1dDRAcA7TtmngBmRgiIPDmTtiEvjx1E=
