@@ -312,7 +312,8 @@ func (r *Runtime) prepare() (*expansion.ExpandRegexMatch, error) {
 
 				return str, nil
 			} else {
-				mapRequestURI := key[:strings.LastIndex(key, uri.Fragment)-1]
+				// The keys can be percent-encoded, so they have to be split before they are decoded
+				mapRequestURI, rawFrag, _ := strings.Cut(key, "#")
 				var obj map[string]interface{}
 				if cachedMap, ok := r.docCache.Get(mapRequestURI); ok {
 					obj, ok = cachedMap.(map[string]interface{})
@@ -340,8 +341,12 @@ func (r *Runtime) prepare() (*expansion.ExpandRegexMatch, error) {
 					r.docCache.Add(mapRequestURI, obj)
 				}
 
-				keys := strings.Split(frag, "/")
+				keys := strings.Split(strings.TrimPrefix(strings.TrimPrefix(rawFrag, "#"), "/"), "/")
 				for i, k := range keys {
+					k, err := url.PathUnescape(k)
+					if err != nil {
+						return nil, err
+					}
 					// comma-ok keeps an absent key distinct from a present null value.
 					t, found := obj[k]
 					if !found {
