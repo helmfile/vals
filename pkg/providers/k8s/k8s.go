@@ -61,11 +61,12 @@ func getKubeConfigPath(cfg api.StaticConfig) (string, error) {
 	}
 
 	// Use path in KUBECONFIG environment variable if set
-	if envPath := os.Getenv("KUBECONFIG"); envPath != "" {
-		if slices.ContainsFunc(kubeConfigPaths(envPath), fileExists) {
-			return envPath, nil
-		}
+	envPath := os.Getenv("KUBECONFIG")
+	if envPath != "" && !slices.ContainsFunc(kubeConfigPaths(envPath), fileExists) {
 		return "", fmt.Errorf("KUBECONFIG environment variable is set but path %s does not exist.", envPath)
+	}
+	if envPath != "" {
+		return envPath, nil
 	}
 
 	// Use default kubeconfig path if it exists
