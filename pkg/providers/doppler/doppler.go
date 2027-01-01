@@ -70,24 +70,18 @@ func New(l *log.Logger, cfg api.StaticConfig) *provider {
 
 func (p *provider) GetString(key string) (string, error) {
 	// key should be in the format <project>/<config>/<key>; project and config are optional and can be omitted
-	sep := "/"
-	splits := strings.Split(key, sep)
+	splits := strings.Split(key, "/")
 
 	if len(splits) != 3 {
 		return "", fmt.Errorf("doppler: key should be in the format <project>/<config>/<key>; project and config are optional and can be omitted. Invalid key format: %q", key)
 	}
 
-	if splits[0] != "" {
-		p.Project = splits[0]
-	}
-	if splits[1] != "" {
-		p.Config = splits[1]
-	}
+	project, config := p.projectAndConfig(splits)
 	key = splits[2]
 
-	secret, err := p.GetStringMap(key)
+	secret, err := p.getSecrets(project, config)
 	if err != nil {
-		p.log.Debugf("doppler: get string failed: project=%q, config=%q, key=%q", p.Project, p.Config, key)
+		p.log.Debugf("doppler: get string failed: project=%q, config=%q, key=%q", project, config, key)
 		return "", err
 	}
 
@@ -106,16 +100,34 @@ func (p *provider) GetString(key string) (string, error) {
 		}
 	}
 
-	return "", fmt.Errorf("doppler: get string failed: project=%q, config=%q, key=%q", p.Project, p.Config, key)
+	return "", fmt.Errorf("doppler: get string failed: project=%q, config=%q, key=%q", project, config, key)
 }
 
 func (p *provider) GetStringMap(key string) (map[string]any, error) {
+	return p.getSecrets(p.projectAndConfig(strings.Split(key, "/")))
+}
+
+// projectAndConfig returns the project and config of a key split on "/". Those
+// the key omits default to the ones of the provider, which is shared by all the
+// refs with the same options and hence must not be changed for a single ref.
+func (p *provider) projectAndConfig(splits []string) (project, config string) {
+	project, config = p.Project, p.Config
+	if splits[0] != "" {
+		project = splits[0]
+	}
+	if len(splits) > 1 && splits[1] != "" {
+		config = splits[1]
+	}
+	return project, config
+}
+
+func (p *provider) getSecrets(project, config string) (map[string]any, error) {
 	response, err := dopplerhttp.GetSecrets(
 		p.Address,
 		p.VerifyTLS,
 		p.Token,
-		p.Project,
-		p.Config,
+		project,
+		config,
 		nil,
 		false,
 		0,
