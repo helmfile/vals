@@ -89,11 +89,11 @@ func TestExecExitCode(t *testing.T) {
 	}
 
 	cases := map[string]struct {
-		code   int
 		stderr string
+		code   int
 	}{
-		"exit 2":        {2, "exit status 2\n"},
-		"kill -TERM $$": {1, "signal: terminated\n"},
+		"exit 2":        {"exit status 2\n", 2},
+		"kill -TERM $$": {"signal: terminated\n", 1},
 	}
 	for script, c := range cases {
 		// main calls os.Exit, so run it in a copy of the test binary.
