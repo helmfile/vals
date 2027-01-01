@@ -91,10 +91,10 @@ func Test_GetString_valueTypes(t *testing.T) {
 				"floatAsInt": tt.floatAsInt,
 			}))
 			got, err := p.GetString(fmt.Sprintf("httpjson://%s/#/%s", host, tt.key))
+			if tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)) {
+				t.Fatalf("want error containing %q, got %v", tt.wantErr, err)
+			}
 			if tt.wantErr != "" {
-				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
-					t.Fatalf("want error containing %q, got %v", tt.wantErr, err)
-				}
 				return
 			}
 			if err != nil {

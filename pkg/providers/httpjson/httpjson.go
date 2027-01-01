@@ -159,33 +159,27 @@ func (p *provider) GetString(uri string) (string, error) {
 		return "", fmt.Errorf("location %v has child nodes at %v, please use a more granular query", xpathQuery, url)
 	}
 
-	childNodesLength := countChildNodes(node)
-
-	if childNodesLength > 1 {
-		for child := node.FirstChild; child != nil; child = child.NextSibling {
-			value, err := scalarString(child)
-			if err != nil {
-				return "", fmt.Errorf("location %v at %v: %w", xpathQuery, url, err)
-			}
-			values = append(values, value)
-		}
-		returnValue = strings.Join(values, ",")
-	} else {
-		returnValue, err = scalarString(node.FirstChild)
+	// A single child is joined into itself, so one loop covers both the
+	// single-value and the comma-separated list cases.
+	for child := node.FirstChild; child != nil; child = child.NextSibling {
+		value, err := scalarString(child)
 		if err != nil {
 			return "", fmt.Errorf("location %v at %v: %w", xpathQuery, url, err)
 		}
+		values = append(values, value)
+	}
+	returnValue = strings.Join(values, ",")
+
+	if !p.floatAsInt {
+		return returnValue, nil
 	}
 
-	if p.floatAsInt {
-		intValue, err := strconv.ParseFloat(returnValue, 64)
-		if err != nil {
-			return "", fmt.Errorf("unable to convert possible float to int for value: %v", returnValue)
-		}
-		returnValue = fmt.Sprintf("%.0f", intValue)
+	intValue, err := strconv.ParseFloat(returnValue, 64)
+	if err != nil {
+		return "", fmt.Errorf("unable to convert possible float to int for value: %v", returnValue)
 	}
 
-	return returnValue, nil
+	return fmt.Sprintf("%.0f", intValue), nil
 }
 
 // scalarString returns the JSON string, number or boolean held by node as a string.
@@ -197,15 +191,6 @@ func scalarString(node *jsonquery.Node) (string, error) {
 	default:
 		return fmt.Sprintf("%v", value), nil
 	}
-}
-
-func countChildNodes(node *jsonquery.Node) int {
-	// Check if there are more child nodes i.e. keys under this json key
-	count := 0
-	for child := node.FirstChild; child != nil; child = child.NextSibling {
-		count++
-	}
-	return count
 }
 
 func (p *provider) GetStringMap(key string) (map[string]any, error) {
