@@ -634,6 +634,9 @@ func EvalNodes(nodes []yaml.Node, c Options) ([]yaml.Node, error) {
 	return res, nil
 }
 
+// evalArray evaluates a sequence at the top level of a document. The sequence is
+// wrapped in a single-key map so that it goes through the same traversal, and
+// shares the same cache, as a sequence nested below a map key.
 func evalArray(arr []any, c Options) (any, error) {
 	const key = "list"
 	res, err := Eval(map[string]any{key: arr}, c)
