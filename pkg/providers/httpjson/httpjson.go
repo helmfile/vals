@@ -151,39 +151,46 @@ func (p *provider) GetString(uri string) (string, error) {
 		return "", fmt.Errorf("unable to query doc for value with xpath query using %v", uri)
 	}
 
+	if node.FirstChild == nil {
+		return "", fmt.Errorf("location %v is an empty object or array at %v", xpathQuery, url)
+	}
+
 	if node.FirstChild.Data != node.LastChild.Data {
 		return "", fmt.Errorf("location %v has child nodes at %v, please use a more granular query", xpathQuery, url)
 	}
 
-	childNodesLength := countChildNodes(node)
-
-	if childNodesLength > 1 {
-		for child := node.FirstChild; child != nil; child = child.NextSibling {
-			values = append(values, child.Value().(string))
-		}
-		returnValue = strings.Join(values, ",")
-	} else {
-		returnValue = node.FirstChild.Value().(string)
-	}
-
-	if p.floatAsInt {
-		intValue, err := strconv.ParseFloat(returnValue, 64)
+	// A single child is joined into itself, so one loop covers both the
+	// single-value and the comma-separated list cases.
+	for child := node.FirstChild; child != nil; child = child.NextSibling {
+		value, err := scalarString(child)
 		if err != nil {
-			return "", fmt.Errorf("unable to convert possible float to int for value: %v", returnValue)
+			return "", fmt.Errorf("location %v at %v: %w", xpathQuery, url, err)
 		}
-		returnValue = fmt.Sprintf("%.0f", intValue)
+		values = append(values, value)
+	}
+	returnValue = strings.Join(values, ",")
+
+	if !p.floatAsInt {
+		return returnValue, nil
 	}
 
-	return returnValue, nil
+	intValue, err := strconv.ParseFloat(returnValue, 64)
+	if err != nil {
+		return "", fmt.Errorf("unable to convert possible float to int for value: %v", returnValue)
+	}
+
+	return fmt.Sprintf("%.0f", intValue), nil
 }
 
-func countChildNodes(node *jsonquery.Node) int {
-	// Check if there are more child nodes i.e. keys under this json key
-	count := 0
-	for child := node.FirstChild; child != nil; child = child.NextSibling {
-		count++
+// scalarString returns the JSON string, number or boolean held by node as a string.
+// jsonquery keeps the decoded JSON type of a value, so it is not always a string.
+func scalarString(node *jsonquery.Node) (string, error) {
+	switch value := node.Value().(type) {
+	case map[string]any, []any:
+		return "", fmt.Errorf("expected a scalar value but found %T, please use a more granular query", value)
+	default:
+		return fmt.Sprintf("%v", value), nil
 	}
-	return count
 }
 
 func (p *provider) GetStringMap(key string) (map[string]any, error) {
