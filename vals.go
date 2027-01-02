@@ -16,6 +16,7 @@ import (
 	lru "github.com/hashicorp/golang-lru"
 	"gopkg.in/yaml.v3"
 
+	"github.com/helmfile/vals/internal/providerpolicy"
 	"github.com/helmfile/vals/pkg/api"
 	"github.com/helmfile/vals/pkg/config"
 	"github.com/helmfile/vals/pkg/expansion"
@@ -210,6 +211,11 @@ func (r *Runtime) prepare() (*expansion.ExpandRegexMatch, error) {
 		Only:   only,
 		Target: expansion.DefaultRefRegexp,
 		Lookup: func(key string) (interface{}, error) {
+			scheme, _, _ := strings.Cut(key, "://")
+			if err := providerpolicy.CheckEnabled(scheme); err != nil {
+				return nil, err
+			}
+
 			if val, ok := r.docCache.Get(key); ok {
 				if isTerminalValue(val) {
 					return val, nil

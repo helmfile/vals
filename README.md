@@ -368,6 +368,18 @@ Please see the [relevant unit test cases](https://github.com/helmfile/vals/blob/
 
 Please see [pkg/providers](https://github.com/helmfile/vals/tree/master/pkg/providers) for the implementations of all the providers. The package names corresponds to the URI schemes.
 
+### Disabling providers
+
+Set `VALS_DISABLED_PROVIDERS=exec` in the Vals process environment to reject
+references to the Exec provider. Use a comma-separated list of backend names,
+such as `exec,file`, to disable multiple providers. Names are case-insensitive,
+and surrounding whitespace is ignored. An unset or empty value leaves providers enabled.
+
+This setting also applies to providers selected in `vals.Load` configuration
+and to references whose values were previously cached. Keep the process
+environment under the operator's control in shared deployments. The setting
+controls provider access and leaves the explicit `vals exec` command available.
+
 ### Vault
 
 - `ref+vault://PATH/TO/KVBACKEND[?address=VAULT_ADDR:PORT&token_file=PATH/TO/FILE&token_env=VAULT_TOKEN&namespace=VAULT_NAMESPACE]#/fieldkey`
