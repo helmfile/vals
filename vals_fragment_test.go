@@ -156,3 +156,20 @@ func TestFragment_MissingKeyAndNil(t *testing.T) {
 		require.Nil(t, res["v"])
 	})
 }
+
+// TestFragment_EncodedKeys covers keys with characters that have to be
+// percent-encoded in a ref, including a slash that is part of the key.
+func TestFragment_EncodedKeys(t *testing.T) {
+	f := filepath.Join(t.TempDir(), "data.yaml")
+	require.NoError(t, os.WriteFile(f, []byte("my key: a\nx/y: b\nnested:\n  my key: c\nplain: d\n"), 0o600))
+	ref := "ref+file://" + f
+
+	res, err := Eval(map[string]any{
+		"space":  ref + "#/my%20key",
+		"slash":  ref + "#/x%2Fy",
+		"nested": ref + "#/nested/my%20key",
+		"plain":  ref + "#/plain",
+	}, Options{})
+	require.NoError(t, err)
+	require.Equal(t, map[string]any{"space": "a", "slash": "b", "nested": "c", "plain": "d"}, res)
+}

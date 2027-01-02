@@ -312,7 +312,8 @@ func (r *Runtime) prepare() (*expansion.ExpandRegexMatch, error) {
 
 				return str, nil
 			} else {
-				mapRequestURI := key[:strings.LastIndex(key, uri.Fragment)-1]
+				// The keys can be percent-encoded, so they have to be split before they are decoded
+				mapRequestURI, rawFrag, _ := strings.Cut(key, "#")
 				var obj map[string]interface{}
 				if cachedMap, ok := r.docCache.Get(mapRequestURI); ok {
 					obj, ok = cachedMap.(map[string]interface{})
@@ -340,8 +341,12 @@ func (r *Runtime) prepare() (*expansion.ExpandRegexMatch, error) {
 					r.docCache.Add(mapRequestURI, obj)
 				}
 
-				keys := strings.Split(frag, "/")
+				keys := strings.Split(strings.TrimPrefix(strings.TrimPrefix(rawFrag, "#"), "/"), "/")
 				for i, k := range keys {
+					k, err := url.PathUnescape(k)
+					if err != nil {
+						return nil, err
+					}
 					// comma-ok keeps an absent key distinct from a present null value.
 					t, found := obj[k]
 					if !found {
@@ -634,27 +639,16 @@ func EvalNodes(nodes []yaml.Node, c Options) ([]yaml.Node, error) {
 	return res, nil
 }
 
-func evalArray(arr []any, c Options) ([]any, error) {
-	var res []any
-	for _, item := range arr {
-		switch v := item.(type) {
-		case map[string]any:
-			evalResult, err := Eval(v, c)
-			if err != nil {
-				return nil, err
-			}
-			res = append(res, evalResult)
-		case []any:
-			evalResult, err := evalArray(v, c)
-			if err != nil {
-				return nil, err
-			}
-			res = append(res, evalResult)
-		default:
-			res = append(res, v)
-		}
+// evalArray evaluates a sequence at the top level of a document. The sequence is
+// wrapped in a single-key map so that it goes through the same traversal, and
+// shares the same cache, as a sequence nested below a map key.
+func evalArray(arr []any, c Options) (any, error) {
+	const key = "list"
+	res, err := Eval(map[string]any{key: arr}, c)
+	if err != nil {
+		return nil, err
 	}
-	return res, nil
+	return res[key], nil
 }
 
 func Eval(template map[string]any, o ...Options) (map[string]any, error) {

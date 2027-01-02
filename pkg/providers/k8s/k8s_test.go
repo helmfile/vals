@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -610,6 +612,72 @@ func Test_GetString_AllKeys(t *testing.T) {
 					t.Errorf("unexpected result: -(want), +(got)\n%s", diff)
 				}
 			}
+		})
+	}
+}
+
+func Test_kubeConfigEnvPathList(t *testing.T) {
+	writeKubeConfig := func(t *testing.T, path, name string) {
+		t.Helper()
+		content := fmt.Sprintf(`apiVersion: v1
+kind: Config
+clusters:
+- name: %[1]s
+  cluster:
+    server: https://%[1]s.example.com
+contexts:
+- name: %[1]s
+  context:
+    cluster: %[1]s
+current-context: %[1]s
+`, name)
+		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+	}
+
+	dir := t.TempDir()
+	first := filepath.Join(dir, "first")
+	second := filepath.Join(dir, "second")
+	missing := filepath.Join(dir, "missing")
+	writeKubeConfig(t, first, "first")
+	writeKubeConfig(t, second, "second")
+
+	list := func(paths ...string) string {
+		return strings.Join(paths, string(os.PathListSeparator))
+	}
+
+	tests := []struct {
+		name        string
+		kubeConfig  string
+		kubeContext string
+		wantHost    string
+		wantErr     string
+	}{
+		{name: "single file", kubeConfig: first, wantHost: "https://first.example.com"},
+		{name: "current context of the first file", kubeConfig: list(first, second), wantHost: "https://first.example.com"},
+		{name: "context of a later file", kubeConfig: list(first, second), kubeContext: "second", wantHost: "https://second.example.com"},
+		{name: "missing file is skipped", kubeConfig: list(missing, second), wantHost: "https://second.example.com"},
+		{name: "empty entry is skipped", kubeConfig: list(second, ""), wantHost: "https://second.example.com"},
+		{
+			name:       "no file exists",
+			kubeConfig: list(missing, missing),
+			wantErr:    fmt.Sprintf("KUBECONFIG environment variable is set but path %s does not exist.", list(missing, missing)),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("KUBECONFIG", tt.kubeConfig)
+
+			path, err := getKubeConfigPath(config.MapConfig{M: map[string]any{}})
+			if tt.wantErr != "" {
+				require.EqualError(t, err, tt.wantErr)
+				return
+			}
+			require.NoError(t, err)
+
+			got, err := buildConfigWithContextFromFlags(tt.kubeContext, path)
+			require.NoError(t, err)
+			require.Equal(t, tt.wantHost, got.Host)
 		})
 	}
 }

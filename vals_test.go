@@ -155,6 +155,16 @@ script: |
 		{`foo: a line that is longer than 80 characters is not wrapped, so that the output stays as it was in the input
 `, `foo: a line that is longer than 80 characters is not wrapped, so that the output stays as it was in the input
 `},
+		{`- ref+echo://first
+- [ref+echo://second, 2]
+- foo: ref+echo://third
+- null
+`, `- first
+- - second
+  - 2
+- foo: third
+- null
+`},
 	}
 
 	for idx, testCase := range testCases {

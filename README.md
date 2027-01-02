@@ -989,11 +989,14 @@ In case you are running in an environment that has multiple authentication types
 
 Environment variables substitution.
 
-- `ref+envsubst://$VAR1`
+- `ref+envsubst://$VAR1[?must_exist=true]`
+
+An unset variable gives an empty string. Set `must_exist=true` to get an error instead.
 
 Examples:
 
 - `ref+envsubst://$VAR1` loads environment variables `$VAR1`
+- `ref+envsubst://$VAR1?must_exist=true` does the same, but fails if `$VAR1` is not set
 
 ### GitLab Secrets
 
@@ -1127,7 +1130,7 @@ If `?inCluster` is passed in the URI, ensure the pod running the `vals`command h
 
 Environment variables:
 
-- `KUBECONFIG` contains the path to the Kubeconfig that will be used to fetch the secret.
+- `KUBECONFIG` contains the path to the Kubeconfig that will be used to fetch the secret. As with `kubectl`, it can be a list of paths, whose files are merged.
 
 Examples:
 
