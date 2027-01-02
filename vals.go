@@ -639,27 +639,16 @@ func EvalNodes(nodes []yaml.Node, c Options) ([]yaml.Node, error) {
 	return res, nil
 }
 
-func evalArray(arr []any, c Options) ([]any, error) {
-	var res []any
-	for _, item := range arr {
-		switch v := item.(type) {
-		case map[string]any:
-			evalResult, err := Eval(v, c)
-			if err != nil {
-				return nil, err
-			}
-			res = append(res, evalResult)
-		case []any:
-			evalResult, err := evalArray(v, c)
-			if err != nil {
-				return nil, err
-			}
-			res = append(res, evalResult)
-		default:
-			res = append(res, v)
-		}
+// evalArray evaluates a sequence at the top level of a document. The sequence is
+// wrapped in a single-key map so that it goes through the same traversal, and
+// shares the same cache, as a sequence nested below a map key.
+func evalArray(arr []any, c Options) (any, error) {
+	const key = "list"
+	res, err := Eval(map[string]any{key: arr}, c)
+	if err != nil {
+		return nil, err
 	}
-	return res, nil
+	return res[key], nil
 }
 
 func Eval(template map[string]any, o ...Options) (map[string]any, error) {

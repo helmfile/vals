@@ -130,6 +130,16 @@ foo: foo/bar
 foo: ref+echo://foo/bar`, `bar: bar
 foo: foo/bar
 `},
+		{`- ref+echo://first
+- [ref+echo://second, 2]
+- foo: ref+echo://third
+- null
+`, `- first
+- - second
+  - 2
+- foo: third
+- null
+`},
 	}
 
 	for idx, testCase := range testCases {
