@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // TextInput reads a file (or stdin) as raw text and returns the contents as a string.
@@ -140,23 +140,33 @@ func Output(output io.Writer, format string, nodes []yaml.Node) error {
 		if err := node.Decode(&v); err != nil {
 			return err
 		}
-		if format == "json" {
-			bs, err := json.Marshal(v)
-			if err != nil {
-				return err
-			}
-			_, _ = fmt.Fprintln(output, string(bs))
-		} else {
-			encoder := yaml.NewEncoder(output)
-			encoder.SetIndent(2)
-
-			if err := encoder.Encode(v); err != nil {
-				return err
-			}
+		if err := writeDocument(output, format, v); err != nil {
+			return err
 		}
 		if i != len(nodes)-1 {
 			_, _ = fmt.Fprintln(output, "---")
 		}
 	}
 	return nil
+}
+
+// writeDocument writes one document to output in the requested format.
+func writeDocument(output io.Writer, format string, v any) error {
+	if format == "json" {
+		bs, err := json.Marshal(v)
+		if err != nil {
+			return err
+		}
+		_, _ = fmt.Fprintln(output, string(bs))
+		return nil
+	}
+	// Keep long lines in one piece, the default is to wrap them at 80 columns
+	dumper, err := yaml.NewDumper(output, yaml.WithV3Defaults(), yaml.WithIndent(2), yaml.WithLineWidth(-1))
+	if err != nil {
+		return err
+	}
+	if err := dumper.Dump(v); err != nil {
+		return err
+	}
+	return dumper.Close()
 }

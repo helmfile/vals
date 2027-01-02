@@ -7,7 +7,7 @@ import (
 	"sync"
 
 	sm "github.com/IBM/secrets-manager-go-sdk/v2/secretsmanagerv2"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 
 	"github.com/helmfile/vals/pkg/api"
 	"github.com/helmfile/vals/pkg/log"

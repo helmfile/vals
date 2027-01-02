@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/1Password/connect-sdk-go/connect"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 
 	"github.com/helmfile/vals/pkg/api"
 )

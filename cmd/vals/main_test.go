@@ -7,7 +7,7 @@ import (
 	"os/exec"
 	"testing"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 func TestKsDecode(t *testing.T) {

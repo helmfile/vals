@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	envSubst "github.com/a8m/envsubst"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 
 	"github.com/helmfile/vals/pkg/api"
 )
